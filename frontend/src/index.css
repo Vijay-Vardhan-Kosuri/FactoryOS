@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 font-sans text-sm;
+  }
+}
+
+.erp-card {
+  @apply bg-white border border-slate-200 rounded-md shadow-sm;
+}
+
+.erp-input {
+  @apply w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600 disabled:bg-slate-100;
+}
+
+.erp-btn-primary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded bg-blue-700 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50 transition-colors;
+}
+
+.erp-btn-secondary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors;
+}
+
+.erp-btn-danger {
+  @apply inline-flex items-center justify-center gap-1.5 rounded bg-red-600 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 transition-colors;
+}

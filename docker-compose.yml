@@ -1,0 +1,99 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: factoryos-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-factoryos_db}
+      MYSQL_USER: ${MYSQL_USER:-factoryos_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-factoryos_dev_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-factoryos_root_password}
+    ports:
+      - "3307:3306"
+    volumes:
+      - factoryos_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: factoryos-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - factoryos_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: factoryos-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      USE_MYSQL: "True"
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      USE_REDIS: "True"
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    ports:
+      - "8120:8120"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py seed_factoryos &&
+             daphne -b 0.0.0.0 -p 8120 config.asgi:application"
+
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: factoryos-celery-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      USE_MYSQL: "True"
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      USE_REDIS: "True"
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A config worker -l info
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: factoryos-frontend
+    restart: unless-stopped
+    ports:
+      - "5180:80"
+    depends_on:
+      - backend
+
+volumes:
+  factoryos_mysql_data:
+  factoryos_redis_data:
